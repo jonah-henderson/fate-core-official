@@ -2156,5 +2156,10 @@
         "Combat":"Combat","Other":"Other","Clued-In Mortal":"Clued-In Mortal","Criminal":"Criminal","Law Enforcement":"Law Enforcement","Leader of the People":"Leader of the People","Medic":"Medic","Monster Hunter":"Monster Hunter","One-Percenter":"One-Percenter","Reporter":"Reporter","Magical Practitioner":"Magical Practitioner","Changeling":"Changeling","Practitioner":"Practitioner","Fae":"Fae","Erlking's Huntmaster":"Erlking's Huntmaster","Knight of a Faerie Court":"Knight of a Faerie Court","Knight of the Cross":"Knight of the Cross","Vampire":"Vampire","Werecreature":"Werecreature"
     },
     "fate-core-official.whatShouldTokenNameBe":"What should this token's name be?",
-    "fate-core-official.DoubleClickToChangeName":"Double click to change the name shown on this token"
+    "fate-core-official.DoubleClickToChangeName":"Double click to change the name shown on this token",
+    "fate-core-official.enablePopcornInitiativeTracker": "Enable popcorn initiative mode for combat tracker",
+    "fate-core-official.hasntActed": "Hasn't Acted",
+    "fate-core-official.hasActed": "Has Acted",
+    "fate-core-official.usePopcornTracker": "Use Popcorn Initiative", 
+    "fate-core-official.usePopcornTrackerHint": "Instead of initiative numbers, combatants will be grouped by whether they have acted or not." 
 }

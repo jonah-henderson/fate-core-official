@@ -562,6 +562,117 @@ Hooks.on("renderUserConfig", (user, html, data) => {
     }
 })
 
+Hooks.on("renderCombatTrackerConfig", async (_combatTrackerConfig, html, _data, _) => {
+    const isUsingPopcornTracker = game.settings.get("fate-core-official", "fu_use_popcorn_tracker");
+
+    const popcornSettingGroup = foundry.utils.parseHTML(
+        `<div class="form-group">
+            <label for="fate-core-official.fu_use_popcorn_tracker">${game.i18n.localize("fate-core-official.usePopcornTracker")}</label>
+            <div class="form-fields">
+                <input type="checkbox" ${isUsingPopcornTracker ? "checked" : ""} name="fate-core-official.fu_use_popcorn_tracker" placeholder="" id="fate-core-official.fu_use_popcorn_tracker"/>
+            </div>
+            <p class="hint">${game.i18n.localize("fate-core-official.usePopcornTrackerHint")}</p>
+        </div>`
+    );
+
+    const checkbox = popcornSettingGroup.querySelector("input");
+
+    checkbox?.addEventListener("click", async (event) => {
+        await game.settings.set("fate-core-official", "fu_use_popcorn_tracker", event.target.checked);
+        await foundry.ui.combat.render(true);
+    })
+
+    const settingsBodyElement = html.querySelector(`[data-application-part="body"]`);
+    settingsBodyElement.append(popcornSettingGroup);
+})
+
+Hooks.on("renderCombatTracker", async (_combatTracker, html, _data, _) => {
+
+    const shouldUsePopcornTracker = game.settings.get("fate-core-official", "fu_use_popcorn_tracker");
+
+    if (!shouldUsePopcornTracker) {
+        return;
+    }
+    
+    const currentCombat = game.combat;
+
+    if (!currentCombat) {
+        return;
+    }
+
+    const currentCombatants = currentCombat.turns;
+
+    const hasCombatantActed = (combatant) => combatant.getFlag("fate-core-official", "hasActed");
+    const hasCombatantNotActed = (combatant) => !hasCombatantActed(combatant)
+
+    const actedCombatants = currentCombatants.filter(hasCombatantActed).map((combatant) => combatant.id);
+    const pendingCombatants = currentCombatants.filter(hasCombatantNotActed).map((combatant) => combatant.id);
+
+    const popcornTrackerElements = foundry.utils.parseHTML(
+        `<div class="combat-tracker" data-application-part="tracker">
+            <strong class="fate-core-official-combat-group">${game.i18n.localize("fate-core-official.hasntActed")}</strong>
+            <ol id="pending-combatants" class="plain">
+            </ol>
+            <strong  class="fate-core-official-combat-group">${game.i18n.localize("fate-core-official.hasActed")}</strong>
+            <ol id="acted-combatants" class="plain">
+            </ol>
+        </div>`
+    );
+
+    const combatantListElement = html.querySelector(".combat-tracker");
+
+    if (!combatantListElement) {
+        console.warn("Fate Core Official: Failed to find combatant list element");
+        return;
+    }
+
+    const combatantKeyValuePairs = currentCombatants.map((combatant) => [combatant.id, combatant]);
+    const combatantById = new Map(combatantKeyValuePairs);
+
+    const combatantElements = [...combatantListElement.querySelectorAll("li")].sort((a, b) => {
+        const aId = a.dataset.combatantId;
+        const combatantA = combatantById.get(aId);
+        const bId = b.dataset.combatantId;
+        const combatantB = combatantById.get(bId);
+
+        const areBothPCs = !combatantA.isNPC && !combatantB.isNPC;
+        const areBothNPCs = combatantA.isNPC && combatantB.isNPC;
+        const shouldSortAlphabetically = areBothPCs || areBothNPCs;
+
+        if (shouldSortAlphabetically) {
+            return combatantA.name.localeCompare(combatantB.name);
+        }
+
+        if (combatantA.isNPC) {
+            return 1;
+        }
+        return -1;
+    });
+
+    for (const element of combatantElements) {
+        const initiative = element.querySelector(".token-initiative");
+        initiative?.remove();
+    }
+
+    const pendingListElement = popcornTrackerElements.querySelector("#pending-combatants");
+    const actedListElement = popcornTrackerElements.querySelector("#acted-combatants");
+
+    for (const combatantElement of combatantElements) {
+        const combatantId = combatantElement.dataset.combatantId;
+        
+        if (pendingCombatants.includes(combatantId)) {
+            console.log(`Appending ${combatantElement.querySelector(".name").innerText} to pending`)
+            pendingListElement.append(combatantElement);
+        }
+        else if (actedCombatants.includes(combatantId)) {
+            console.log(`Appending ${combatantElement.querySelector(".name").innerText} to acted`)
+            actedListElement.append(combatantElement);
+        }
+    }
+   
+    combatantListElement.replaceWith(popcornTrackerElements);
+})
+
 Hooks.once('init', async function () {
     CONFIG.Actor.documentClass = fcoActor;
     CONFIG.Item.documentClass = fcoExtra;
@@ -1221,6 +1332,15 @@ game.settings.register("fate-core-official","freeStunts", {
         config:false,
         default:false,
         type:Boolean
+    })
+
+    game.settings.register("fate-core-official","fu_use_popcorn_tracker", {
+        name: "Use popcorn style acted/pending groups for combatants instead of initiative?",
+        hint: "Toggle between standard and popcorn style combat tracking in the Encounter Tracker settings",
+        scope: "client",
+        config: false,
+        default: false,
+        type: Boolean
     })
 
     game.settings.register("fate-core-official", "run_once", {
